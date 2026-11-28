@@ -32,6 +32,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fredoka','Baloo
 .wrap{max-width:1200px;margin:0 auto;padding:16px 14px 60px}
 header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .mascot{width:96px;height:106px;flex:none;animation:bob 2.6s ease-in-out infinite}
+.mascot{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mascot svg{width:100%;height:100%;display:block}
 .mascot.joy{animation:jump .45s ease-in-out infinite}
 @keyframes jump{50%{transform:translateY(-14px) rotate(7deg) scale(1.1)}}
@@ -79,6 +80,8 @@ nav{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 12px;align-items:center}
 .chip[data-s="1"]{background:var(--s1)}.chip[data-s="2"]{background:var(--s2)}.chip[data-s="3"]{background:var(--s3)}.chip[data-s="4"]{background:var(--s4)}
 .chip.pop{animation:pop .35s cubic-bezier(.3,1.8,.5,1)}
 @keyframes pop{0%{transform:scale(.7) rotate(-6deg)}100%{transform:scale(1)}}
+.count{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--soft);margin-bottom:8px}
+.count span{flex:1}.count b{min-width:1.6em;text-align:center;color:var(--ink);font-size:1rem}
 .examrow{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--soft)}
 .exam{flex:1;min-width:0;font:inherit;color:var(--chipink);background:var(--s0);border:2px solid var(--line);border-radius:10px;padding:5px 8px}
 .exam::placeholder{color:#a07c64}
@@ -107,7 +110,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--s4);outline-off
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div class="wrap">
   <header>
-    <div class="mascot" id="mascot" aria-hidden="true"></div>
+    <div class="mascot" id="mascot" role="button" tabindex="0" aria-label="Dire bonjour au petit prince"></div>
     <div class="bubble">
       <h1 id="say">&nbsp;</h1>
       <p id="sub"></p>
@@ -118,10 +121,6 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--s4);outline-off
   <section class="sync" id="sync" hidden><h3>Synchronisation</h3><div id="syncbody"></div></section>
   <ul class="legend" id="legend"></ul>
   <main class="grid" id="grid"></main>
-  <div class="foot">
-    <button class="btn reset" id="reset">Tout remettre à zéro</button>
-    <p class="note">Touche une case pour changer son statut. Tout est enregistré automatiquement.</p>
-  </div>
 </div>
 <script>
 const K='suivi-cours-v2';
@@ -178,6 +177,7 @@ function renderGrid(){
       <div class="top"><input class="name" value="${esc(s.name)}" aria-label="Nom de la matière"><span class="pct">${p}%</span><button class="x" data-del title="Supprimer">✕</button></div>
       <div class="bar"><i class="${p?'':'zero'}" style="width:${p}%"></i></div>
       <div class="chips">${s.s.map((v,i)=>`<button class="chip" data-s="${v}" data-i="${i}" aria-label="${t.p}${i+1} : ${ST[v]}">${t.p}${i+1}</button>`).join('')}</div>
+      <div class="count"><span>Séances</span><button class="x" data-dec aria-label="Retirer une séance">−</button><b>${s.s.length}</b><button class="x" data-inc aria-label="Ajouter une séance">+</button></div>
       <label class="examrow">Examen<input class="exam" value="${esc(s.exam)}" placeholder="CT, CC, QCM…"></label>
     </section>`}).join('');
   stats();
@@ -234,12 +234,13 @@ function wake(){
   if(mood==='calm'){mood=null;clearTimeout(moodT);face()}
   idleT=setTimeout(()=>feel('calm',3600000),25000);
 }
-function cheer(){
-  let i;do{i=Math.floor(Math.random()*QUOTES.length)}while(i===lastQ);lastQ=i;
-  joy=true;$('mascot').classList.add('joy');$('say').textContent=QUOTES[i];face();
+function cheer(txt){
+  let q=txt;
+  if(!q){let i;do{i=Math.floor(Math.random()*QUOTES.length)}while(i===lastQ);lastQ=i;q=QUOTES[i]}
+  joy=true;$('mascot').classList.add('joy');$('say').textContent=q;face();
   const t=$('toast');
-  if(document.querySelector('header').getBoundingClientRect().bottom<70){t.innerHTML=`<div class="mini">${prince('joy')}</div><p>${esc(QUOTES[i])}</p>`;t.classList.add('on')}
-  clearTimeout(joyT);joyT=setTimeout(()=>{joy=false;$('mascot').classList.remove('joy');t.classList.remove('on');pickIdle();stats()},5500);
+  if(document.querySelector('header').getBoundingClientRect().bottom<70){t.innerHTML=`<div class="mini">${prince('joy')}</div><p>${esc(q)}</p>`;t.classList.add('on')}
+  clearTimeout(joyT);joyT=setTimeout(()=>{joy=false;$('mascot').classList.remove('joy');t.classList.remove('on');pickIdle();stats()},Math.max(5500,q.length*55));
 }
 function stats(){
   let tot=0,ok=0;
@@ -282,6 +283,18 @@ function tick(){
   }
   raf=P.length?requestAnimationFrame(tick):0;if(!raf)cx.clearRect(0,0,cv.width,cv.height);
 }
+/* clic sur le petit prince */
+const HELLO=['Coucou toi !','Toi aussi tu me plais beaucoup petite renarde...','Quand tu regarderas le ciel, la nuit, puisque j’habiterai dans l’une d’elles, puisque je rirai dans l’une d’elles, alors ce sera pour toi comme si riaient toutes les étoiles. Tu auras, toi, des étoiles qui savent rire.'];
+const HK='suivi-prince-clics';
+function hello(){
+  if(joy)return;
+  let n=0;try{n=+localStorage.getItem(HK)||0}catch(e){}
+  const q=n<HELLO.length?HELLO[n]:HELLO[Math.floor(Math.random()*HELLO.length)];
+  try{localStorage.setItem(HK,String(n+1))}catch(e){}
+  cheer(q);
+}
+$('mascot').addEventListener('click',hello);
+$('mascot').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hello()}});
 /* events */
 function find(card){return cur().subjects.find(s=>s.id===card.dataset.id)}
 document.addEventListener('click',e=>{
@@ -289,16 +302,16 @@ document.addEventListener('click',e=>{
   if(el.dataset.tab){S.tab=el.dataset.tab;save();renderTabs();renderGrid();feel('wave',2500);return}
   if(el.id==='theme'){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark';return}
   if(el.id==='add'){const t=cur();t.subjects.push({id:t.p.toLowerCase()+Date.now(),name:'Nouvelle matière',exam:'',s:Array(t.n).fill(0)});save();renderGrid();const l=document.querySelectorAll('.name');const n=l[l.length-1];n.focus();n.select();feel('wave',2500);return}
-  if(el.id==='reset'){
-    if(el.classList.contains('sure')){S=seed();save();renderTabs();renderGrid();el.classList.remove('sure');el.textContent='Tout remettre à zéro'}
-    else{el.classList.add('sure');el.textContent='Sûr·e ? Retouche pour confirmer';setTimeout(()=>{el.classList.remove('sure');el.textContent='Tout remettre à zéro'},3500)}
-    return}
   const card=el.closest('.card');if(!card)return;
   const s=find(card);if(!s)return;
   if(el.hasAttribute('data-del')){
     if(el.classList.contains('sure')){const t=cur();t.subjects=t.subjects.filter(x=>x!==s);save();renderGrid()}
     else{el.classList.add('sure');el.textContent='Sûr·e ?';feel('think',3000);setTimeout(()=>{if(el.isConnected){el.classList.remove('sure');el.textContent='✕'}},3000)}
     return}
+  if(el.hasAttribute('data-inc')||el.hasAttribute('data-dec')){
+    if(el.hasAttribute('data-inc')){if(s.s.length<60)s.s.push(0)}
+    else if(s.s.length>1)s.s.pop();
+    save();renderGrid();feel('wave',1500);return}
   if(el.classList.contains('chip')){
     const i=+el.dataset.i;const v=(s.s[i]+1)%ST.length;s.s[i]=v;
     el.dataset.s=v;el.setAttribute('aria-label',`${cur().p}${i+1} : ${ST[v]}`);
