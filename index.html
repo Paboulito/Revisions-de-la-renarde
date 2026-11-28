@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-512.png">
+<script src="config.js"></script>
 <title>Mon tableau de cours</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -17,7 +18,7 @@
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
   --bg:#fff4e6;--card:#fffaf3;--ink:#5a3a2a;--soft:#a07c64;--line:#5a3a2a;--shadow:#5a3a2a;
-  --s0:#f1e4d3;--s1:#ffdf9e;--s2:#f7b98f;--s3:#b5d8d0;--s4:#c5d98f;--chipink:#5a3a2a;
+  --s0:#f1e4d3;--s1:#ffdf9e;--s2:#b5d8d0;--s3:#f7b98f;--s4:#c5d98f;--chipink:#5a3a2a;
   --tab:#f3d9b8;--accent:#ffcf9e;
 }
 @media (prefers-color-scheme:dark){
@@ -39,7 +40,7 @@ header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 @keyframes bob{50%{transform:translateY(-6px) rotate(-3deg)}}
 .bubble{position:relative;background:var(--card);border:3px solid var(--line);border-radius:22px;padding:10px 16px;box-shadow:4px 4px 0 var(--shadow);flex:1;min-width:0}
 .bubble::before{content:"";position:absolute;left:-13px;top:28px;width:20px;height:20px;background:var(--card);border-left:3px solid var(--line);border-bottom:3px solid var(--line);transform:rotate(45deg)}
-.bubble h1{margin:0;font-size:1.3rem;line-height:1.2}
+.bubble h1{margin:0;font-size:1.1rem;line-height:1.25}
 .bubble p{margin:2px 0 8px;color:var(--soft);font-size:.95rem}
 .bar{height:16px;border:3px solid var(--line);border-radius:12px;background:var(--s0);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--s4);border-right:3px solid var(--line);transition:width .5s cubic-bezier(.3,1.6,.5,1);width:0}
@@ -82,7 +83,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index
 .toast p{margin:0;font-weight:600;line-height:1.25}
 button:focus-visible,input:focus-visible{outline:3px solid var(--s4);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.mascot,.chip.pop,.wave{animation:none}.bar i{transition:none}}
-@media (max-width:520px){.mascot{width:72px;height:80px}.bubble h1{font-size:1.1rem}.grid{grid-template-columns:1fr}}
+@media (max-width:520px){.mascot{width:72px;height:80px}.bubble h1{font-size:1rem}.grid{grid-template-columns:1fr}}
+.btn.reset,.btn.add,.tab[aria-selected="true"]{color:var(--chipink)}
+.sync{max-width:520px;margin:22px auto 0;background:var(--card);border:3px solid var(--line);border-radius:22px;padding:12px 16px 14px;box-shadow:5px 5px 0 var(--shadow);text-align:left}
+.sync h3{margin:0 0 6px;font-size:1.05rem}.sync p{margin:6px 0}
+.sync .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.sync .btn{padding:6px 14px;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -92,7 +98,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--s4);outline-off
   <header>
     <div class="mascot" id="mascot" aria-hidden="true"></div>
     <div class="bubble">
-      <h1 id="say">On commence&nbsp;?</h1>
+      <h1 id="say">&nbsp;</h1>
       <p id="sub"></p>
       <div class="bar"><i id="gbar" class="zero"></i></div>
     </div>
@@ -102,15 +108,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--s4);outline-off
   <main class="grid" id="grid"></main>
   <div class="foot">
     <button class="btn reset" id="reset">Tout remettre à zéro</button>
-    <p class="note">Touche une case pour changer son statut. Tout est enregistré automatiquement sur cet appareil.</p>
+    <p class="note">Touche une case pour changer son statut. Tout est enregistré automatiquement.</p>
+    <section class="sync" id="sync" hidden><h3>☁️ Synchronisation</h3><div id="syncbody"></div></section>
   </div>
 </div>
 <script>
 const K='suivi-cours-v2';
-const ST=['Non débuté','Cours passé','Presque acquis','À apprendre','Acquis'];
+const ST=['Non débuté','Cours passé','À apprendre','Presque acquis','Acquis'];
 const DONE=4;
 const mk=(names,exams,p,n)=>names.map((nm,i)=>({id:p+i,name:nm,exam:exams[i]||'',s:Array(n).fill(0)}));
-function seed(){return{tab:'CM',tabs:[
+function seed(){return{v:3,tab:'CM',tabs:[
  {id:'CM',label:'Cours (CM)',p:'CM',n:12,subjects:mk(['Clinique','Social','De la santé','Environnement','Criminologie','Neuroimagerie','Action','Éthique et déontologie','Méthodologie','Langage','Émotion','Cognition sociale','Sciences cerveau-ordi','Mathématiques','Ouverture monde pro'],['report','CT','','','CT','CT','report','CT','report','1h question','','','1h question','40 min QCM',''],'cm',12)},
  {id:'TD',label:'Travaux dirigés (TD)',p:'TD',n:12,subjects:mk(['Clinique','Criminologie','Neuroimagerie','Action','Psychométrie tests','Statistique','Langage','Émotion','PPP'],['CT','CC dossier','CC écrit et oral','CT report','CC écrit x2','CC','QCM + écrit','','dossier'],'td',12)}
 ]}}
@@ -122,7 +129,16 @@ try{
  else S=seed();
 }catch(e){S=seed()}
 if(!S||!S.tabs)S=seed();
-function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function migrate(d){if(d.v!==3){d.tabs.forEach(t=>t.subjects.forEach(s=>{s.s=s.s.map(v=>v===2?3:v===3?2:v)}));d.v=3}return d}
+S=migrate(S);
+let lastSig='',pushT=0;
+function save(){
+  try{
+    const g=JSON.stringify(S.tabs);
+    if(g!==lastSig){lastSig=g;S.updated=Date.now();clearTimeout(pushT);pushT=setTimeout(()=>push(),900)}
+    localStorage.setItem(K,JSON.stringify(S));
+  }catch(e){}
+}
 const $=id=>document.getElementById(id);
 const cur=()=>S.tabs.find(t=>t.id===S.tab)||S.tabs[0];
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
@@ -186,7 +202,10 @@ ${brows}${eyes}<path d='M60 88q-3 6 2 8' fill='none' stroke='${L}' stroke-width=
 <circle cx='40' cy='96' r='${ch}' fill='#f58d8d' opacity='.55'/><circle cx='80' cy='96' r='${ch}' fill='#f58d8d' opacity='.55'/>${mouth}
 <path d='M60 119L45 111L45 126Z' fill='${R}' ${st}/><path d='M60 119L75 111L75 126Z' fill='${R}' ${st}/><rect x='55.5' y='113' width='9' height='12' rx='3' fill='${R}' ${st}/>${hand}${sp}</svg>`;
 }
-const QUOTES=['Bravo ! Franchement si j’étais là je t’aurai fait pleins de bisous sur les fesses','Mais nan, déjà ? Trop forte petite renarde 🌻','Tant de connaissances dans un cerveau, tu risques d’exploser !','Super ! Donne moi de l’amour maintenant 🫣','MAIS T’ES LA MEILLEURE J’AI JAMAIS VU ÇAAAA','Tu vas être recrutée par le CNRS si tu continues comme ça, tu restes à moi hein ?'];
+const QUOTES=['Bravo ! Franchement si j’étais là je t’aurai fait pleins de bisous sur les fesses','Mais nan, déjà ? Trop forte petite renarde 🌻','Tant de connaissances dans un cerveau, tu risques d’exploser !','Super ! Donne moi de l’amour maintenant 🫣','MAIS T’ES LA MEILLEURE J’AI JAMAIS VU ÇAAAA','Tu vas être recrutée par le CNRS si tu continues comme ça, tu restes à moi hein ?','Ouah ! t’enchaînes les cours comme j’enchaîne les rounds avec Luc...','Génial ! T’as bien mérité une petite pause tisane'];
+const IDLE=['Toujours aussi belle, c’est bien une chose qui ne changera Jamais...','Alors mademoiselle ? On en est où ?','Chère inspectrice, c’est l’heure de la prochaine affaire ?','Si t’as la flemme, penses à moi...','T’as fait tellement de cours déjà, Incroyable ! (enfin, je crois, c’est qu’une phrase préenregistrée)','Tu serais pas le croisement entre un char d’assaut et une mante religieuse ? T’es trop charmante (ouais je me suis dépassé pour celle là)','Il fait chaud aujourd’hui ! Tu devrais enlever tes vêtements'];
+let idleI=-1,idleTxt='';
+function pickIdle(){let i;do{i=Math.floor(Math.random()*IDLE.length)}while(i===idleI);idleI=i;idleTxt=IDLE[i];return idleTxt}
 let joy=false,joyT=0,lastQ=-1,pAll=0;
 let mood=null,moodT=0,idleT=0;
 function face(){$('mascot').innerHTML=prince(joy?'joy':mood||(pAll>=100?'stars':'neutral'))}
@@ -201,14 +220,14 @@ function cheer(){
   joy=true;$('mascot').classList.add('joy');$('say').textContent=QUOTES[i];face();
   const t=$('toast');
   if(document.querySelector('header').getBoundingClientRect().bottom<70){t.innerHTML=`<div class="mini">${prince('joy')}</div><p>${esc(QUOTES[i])}</p>`;t.classList.add('on')}
-  clearTimeout(joyT);joyT=setTimeout(()=>{joy=false;$('mascot').classList.remove('joy');t.classList.remove('on');stats()},5500);
+  clearTimeout(joyT);joyT=setTimeout(()=>{joy=false;$('mascot').classList.remove('joy');t.classList.remove('on');pickIdle();stats()},5500);
 }
 function stats(){
   let tot=0,ok=0;
   S.tabs.forEach(t=>t.subjects.forEach(s=>{tot+=s.s.length;ok+=s.s.filter(v=>v===DONE).length}));
   const p=tot?Math.round(ok/tot*100):0;pAll=p;
   $('gbar').style.width=p+'%';$('gbar').className=p?'':'zero';
-  if(!joy)$('say').innerHTML=p===0?'On commence&nbsp;?':p<50?'Ça avance bien&nbsp;!':p<100?'Presque au bout&nbsp;!':'Bravo, tout est acquis&nbsp;!!';
+  if(!joy)$('say').textContent=idleTxt||pickIdle();
   $('sub').textContent=`${ok} séance${ok>1?'s':''} acquise${ok>1?'s':''} sur ${tot} (${p}%)`;
   face();
 }
@@ -266,7 +285,7 @@ document.addEventListener('click',e=>{
     el.dataset.s=v;el.setAttribute('aria-label',`${cur().p}${i+1} : ${ST[v]}`);
     el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');
     save();setCard(card,s);
-    if(v!==DONE)feel(['calm','wave','stars','think'][v],2400);
+    if(v!==DONE)feel(['calm','wave','think','stars'][v],2400);
     if(v===DONE){const r=el.getBoundingClientRect();boom(r.left+r.width/2,r.top+r.height/2,46);cheer();
       if(pc(s)===100)setTimeout(()=>boom(innerWidth/2,innerHeight/3,140),250)}
   }
@@ -278,9 +297,88 @@ document.addEventListener('input',e=>{
   if(e.target.classList.contains('exam'))s.exam=e.target.value;
   save();
 });
+/* synchronisation (Firestore REST, sans SDK) */
+const CFG=window.SYNC_CFG||{};
+const SK='suivi-sync-code',CODE_RE=/^[a-z0-9-]{12,64}$/i;
+let code=null;
+try{code=localStorage.getItem(SK)}catch(e){}
+try{
+  const q=new URLSearchParams(location.search).get('code');
+  if(q&&CODE_RE.test(q)){code=q;try{localStorage.setItem(SK,code)}catch(e){}history.replaceState(null,'',location.pathname)}
+}catch(e){}
+const canSync=()=>!!(CFG.projectId&&CFG.apiKey);
+const docUrl=()=>`https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents/suivi/${code}`;
+const newCode=()=>{const a=new Uint8Array(12);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('').match(/.{4}/g).join('-')};
+const link=()=>`${location.origin}${location.pathname}?code=${code}`;
+function setStatus(t){const el=$('syncstate');if(el)el.textContent=t}
+async function pull(join){
+  if(!canSync()||!code)return;
+  try{
+    const r=await fetch(`${docUrl()}?key=${CFG.apiKey}`);
+    if(r.status===404){
+      if(join){code=null;try{localStorage.removeItem(SK)}catch(e){}renderSync();setStatus('Code introuvable, vérifie-le.');return}
+      await push();return;
+    }
+    if(!r.ok)throw 0;
+    const d=await r.json(),ts=+d.fields.updated.integerValue||0;
+    if(ts>(S.updated||0)){
+      if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
+      const data=JSON.parse(d.fields.data.stringValue),tab=S.tab;
+      S=migrate(data);S.updated=ts;S.tab=S.tabs.some(t=>t.id===tab)?tab:S.tabs[0].id;
+      lastSig=JSON.stringify(S.tabs);
+      try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+      renderTabs();renderGrid();
+    }else if(ts<(S.updated||0)){await push();return}
+    setStatus('Synchronisé ✓');
+  }catch(e){setStatus('Hors ligne : ce sera synchronisé plus tard.')}
+}
+async function push(){
+  if(!canSync()||!code)return;
+  try{
+    S.updated=S.updated||Date.now();
+    const body={fields:{data:{stringValue:JSON.stringify(S)},updated:{integerValue:String(S.updated)}}};
+    const r=await fetch(`${docUrl()}?key=${CFG.apiKey}&updateMask.fieldPaths=data&updateMask.fieldPaths=updated`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok)throw 0;
+    setStatus('Synchronisé ✓');
+  }catch(e){setStatus('Hors ligne : ce sera synchronisé plus tard.')}
+}
+function renderSync(){
+  const box=$('sync');if(!box)return;
+  if(!canSync()){box.hidden=true;return}
+  box.hidden=false;
+  $('syncbody').innerHTML=!code
+   ?`<p>Relie ton ordi et ton téléphone pour retrouver les mêmes cases partout.</p>
+     <div class="row"><button class="btn add" id="syncon">Activer la synchro</button></div>
+     <div class="row"><input class="exam" id="codein" placeholder="J’ai déjà un code" autocomplete="off"><button class="btn" id="codego">Valider</button></div>
+     <p class="note">Avec un code existant, ce que contient cet appareil est remplacé par les données synchronisées.</p>`
+   :`<p id="syncstate">Connexion…</p>
+     <p class="note">Ouvre ce lien sur l’autre appareil pour le relier :</p>
+     <div class="row"><input class="exam" id="linkin" readonly value="${link()}"><button class="btn" id="copylink">Copier</button></div>
+     <div class="row"><button class="btn reset" id="syncoff">Arrêter la synchro sur cet appareil</button></div>`;
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='syncon'){code=newCode();try{localStorage.setItem(SK,code)}catch(x){}S.updated=Date.now();renderSync();push()}
+  else if(b.id==='codego'){
+    const v=$('codein').value.trim();
+    if(CODE_RE.test(v)){code=v;try{localStorage.setItem(SK,code)}catch(x){}renderSync();pull(true)}
+    else $('codein').focus();
+  }
+  else if(b.id==='copylink'){try{await navigator.clipboard.writeText(link());b.textContent='Copié ✓'}catch(x){$('linkin').select()}}
+  else if(b.id==='syncoff'){code=null;try{localStorage.removeItem(SK)}catch(x){}renderSync()}
+});
+function syncInit(){
+  lastSig=JSON.stringify(S.tabs);
+  renderSync();
+  if(code)pull();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+  addEventListener('focus',()=>pull());
+  setInterval(()=>{if(!document.hidden)pull()},30000);
+}
+setInterval(()=>{if(!joy&&!document.hidden){pickIdle();$('say').textContent=idleTxt}},14000);
 ['pointerdown','keydown','input'].forEach(ev=>document.addEventListener(ev,wake,true));
 renderTabs();renderLegend();renderGrid();
-feel('wave',3500);wake();
+feel('wave',3500);wake();syncInit();
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
