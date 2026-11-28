@@ -265,11 +265,18 @@ html.setopen .panel{transform:none;visibility:visible;transition:transform .3s}
 .panel .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .panel .foot2{justify-content:center;margin-top:18px}
 .panel .btn{font-size:.9rem}
+.install{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(92vw,460px);background:var(--card);color:var(--ink);border:calc(3px*var(--bk)) solid var(--line);border-radius:calc(22px*var(--rk));padding:12px 14px;box-shadow:calc(4px*var(--sx)) calc(4px*var(--sx)) var(--sb) var(--shc);z-index:45;animation:instin .4s cubic-bezier(.3,1.4,.5,1)}
+.install[hidden]{display:none}
+.install p{margin:0 0 10px;font-weight:600;line-height:1.3}
+.install .row{display:flex;gap:8px;justify-content:flex-end}
+.install .btn{padding:6px 14px;font-size:.9rem}
+@keyframes instin{from{transform:translate(-50%,40px);opacity:0}}
 </style>
 </head>
 <body>
 <canvas id="fx"></canvas>
 <div class="pbk" id="pbk"></div>
+<div class="install" id="install" role="dialog" aria-label="Installer l’app" hidden><p>Ajoute l’app à ton écran d’accueil : un clic pour l’ouvrir, même sans connexion.</p><div class="row"><button class="btn" id="instno">Plus tard</button><button class="btn add" id="instyes">Ajouter</button></div></div>
 <aside class="panel" id="panel" aria-hidden="true" aria-label="Réglages"></aside>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div class="wrap">
@@ -616,9 +623,10 @@ function renderPanel(){
   ${sec('shape','Formes',`${rng('rk','Arrondi des coins',0,200,10,PF.rk)}${rng('bk','Épaisseur des contours',0,200,10,PF.bk)}<p class="lbl">Ombres</p>${seg('shadow',[['hard','Franches'],['soft','Douces'],['none','Aucune']],PF.shadow)}<p class="lbl">Taille des cartes</p>${seg('cw',[[200,'Compactes'],[260,'Normales'],[360,'Larges']],PF.cw)}`)}
   ${sec('show','Affichage',`${tog('mascot','Petit prince')}${tog('idle','Phrases du petit prince')}${tog('conf','Confettis')}${tog('anim','Animations')}${tog('pct','Pourcentages sur les cartes')}${tog('sub','Compteur de séances acquises')}`)}
   ${sec('prince','Couleurs du petit prince',prince)}
+  ${sec('install','Installer l’app','<div id="installbody"></div>')}
   ${syncSec}
   <div class="row foot2"><button class="btn reset" data-act="resetall">Rétablir toute l’apparence</button></div>`;
-  renderSync();
+  renderSync();refreshInstallUI();
   pn.scrollTop=top;
 }
 function openPanel(){
@@ -650,6 +658,7 @@ pn.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act;
   if(a==='close'){closePanel();return}
+  if(a==='install'){doInstall();return}
   if(a==='set'){const v=b.dataset.v;PF[b.dataset.k]=isNaN(v)?v:+v}
   else if(a==='preset'){PF.preset=b.dataset.v;PF.colors={light:{},dark:{}}}
   else if(a==='pat'){PF.pat=b.dataset.v}
@@ -663,6 +672,36 @@ pn.addEventListener('click',e=>{
   else return;
   AP.save();refresh();renderPanel();
 });
+/* installation sur l'écran d'accueil */
+let dip=null;
+const IK='suivi-install-vue';
+const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function showInstall(){try{localStorage.setItem(IK,'1')}catch(e){}$('install').hidden=false}
+function hideInstall(){$('install').hidden=true}
+function doInstall(){
+  if(!dip)return;
+  const e=dip;dip=null;hideInstall();
+  e.prompt();
+  e.userChoice.then(()=>refreshInstallUI(),()=>refreshInstallUI());
+  refreshInstallUI();
+}
+function refreshInstallUI(){
+  const box=$('installbody');if(!box)return;
+  box.innerHTML=isApp()
+    ?`<p>L’app est déjà installée sur cet appareil.</p>`
+    :dip
+    ?`<p>Ajoute l’app à l’écran d’accueil pour l’ouvrir en un clic, même sans connexion.</p><div class="row"><button class="btn add" data-act="install">Ajouter à l’écran d’accueil</button></div>`
+    :`<p>Sur Android (Chrome) : touche ⋮ en haut à droite, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</p><p>Sur ordinateur (Chrome ou Edge) : clique sur l’icône d’installation à droite de la barre d’adresse.</p>`;
+}
+addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();dip=e;
+  let seen=false;try{seen=!!localStorage.getItem(IK)}catch(x){}
+  if(!seen&&!isApp())showInstall();
+  refreshInstallUI();
+});
+addEventListener('appinstalled',()=>{dip=null;hideInstall();refreshInstallUI()});
+$('instyes').addEventListener('click',doInstall);
+$('instno').addEventListener('click',hideInstall);
 document.title=titleTxt();
 renderTabs();renderLegend();renderGrid();
 feel('wave',3500);wake();syncInit();
