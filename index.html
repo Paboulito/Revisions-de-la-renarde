@@ -370,6 +370,8 @@ html.setopen .panel{transform:none;visibility:visible;transition:transform .3s}
 .tbl .ntc{min-width:200px}
 .tbl .snote{margin:0;min-height:40px;font-size:.85rem}
 .pitem .pnote{grid-area:pnote;font-size:.84rem;white-space:pre-wrap;background:var(--s0);border-radius:calc(10px*var(--rk));padding:6px 8px;color:var(--ink)}
+.tbl .pm2{width:26px;padding:0 2px;white-space:nowrap}
+.tbl .pm2 .x{display:block;width:22px;height:18px;min-width:0;padding:0;margin:1px auto;font-size:.8rem;line-height:1;border-radius:calc(6px*var(--rk))}
 </style>
 </head>
 <body>
@@ -468,6 +470,7 @@ const canonSub=s=>({id:s.id,name:s.name,exam:s.exam,date:s.date||'',note:s.note|
 function canon(D){return JSON.stringify({d:Object.keys(D.del||{}).sort().map(k=>[k,D.del[k]]),t:D.tabs.map(t=>({id:t.id,l:t.label,p:t.p,n:t.n,u:t.subjects.map(canonSub)}))})}
 const stamp=(s,i)=>{s.t[i]=Date.now()};
 S=fix(migrate(S));
+if(!S.tabs.some(t=>t.id===S.tab))S.tab=S.tabs[0].id;
 let lastSig='',pushT=0;
 function save(){
   try{
@@ -483,7 +486,7 @@ const pc=(s)=>s.s.length?Math.round(s.s.filter(v=>v===DONE).length/s.s.length*10
 
 function renderTabs(){
   $('tabs').innerHTML=S.tabs.map(t=>`<button class="tab" role="tab" data-tab="${t.id}" aria-selected="${t.id===S.tab}">${t.label}</button>`).join('')
-   +`<button class="tab" role="tab" data-tab="PRIO" aria-selected="${S.tab==='PRIO'}">★ Priorités</button><button class="btn add" id="add"${S.tab==='PRIO'?' hidden':''}>+ Matière</button><span class="tools"><button class="btn gear" id="settingsbtn" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span>`;
+   +`<button class="btn add" id="add">+ Matière</button><span class="tools"><button class="btn gear" id="settingsbtn" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></span>`;
 }
 function renderLegend(){
   $('legend').innerHTML=ST.map((l,i)=>`<li><b style="background:var(--s${i})">${stIcon(i)}</b>${l}</li>`).join('');
@@ -531,28 +534,15 @@ function cardsHTML(t){
 function tableHTML(t){
   const n=Math.max(1,...t.subjects.map(s=>s.s.length));
   const cols=Array.from({length:n},(_,i)=>`<th scope="col"><button type="button" class="colb" data-col="${i}" title="Changer ${t.p}${i+1} pour toutes les matières" aria-label="Changer ${t.p}${i+1} pour toutes les matières">${t.p}${i+1}</button></th>`).join('');
-  const head=`<tr><th class="nm" scope="col">Matière</th><th scope="col">%</th>${cols}<th scope="col">Examen</th><th scope="col">À revoir</th><th scope="col">Séances</th><th scope="col"><span class="vh">Supprimer</span></th></tr>`;
+  const head=`<tr><th class="nm" scope="col">Matière</th><th scope="col">%</th>${cols}<th scope="col">Examen</th><th scope="col">À revoir</th><th scope="col" title="Ajouter ou retirer des séances">±</th><th scope="col"><span class="vh">Supprimer</span></th></tr>`;
   const rows=t.subjects.map(s=>{
     const p=pc(s);
     const cells=Array.from({length:n},(_,i)=>i<s.s.length?`<td class="c">${chipH(t,s,i)}</td>`:`<td class="c empty"></td>`).join('');
-    return `<tr class="${p===100?'done':''}" data-id="${esc(s.id)}"><th class="nm" scope="row"><div class="nmw"><input class="name" value="${esc(s.name)}" aria-label="Nom de la matière"><button type="button" class="x rowb" data-rowact title="Appliquer un statut à toute la ligne" aria-label="Appliquer un statut à toute la ligne">⋮</button></div></th><td class="pctc"><span class="pct">${p}%</span><div class="bar"><i class="${p?'':'zero'}" style="width:${p}%"></i></div></td>${cells}<td><input class="exam" value="${esc(s.exam)}" placeholder="CT, CC, QCM…" aria-label="Examen"></td><td class="ntc"><textarea class="snote" rows="2" placeholder="Points à revoir…" aria-label="Points particuliers à revoir">${esc(s.note)}</textarea></td><td><div class="count"><button class="x" data-dec aria-label="Retirer une séance">−</button><b>${s.s.length}</b><button class="x" data-inc aria-label="Ajouter une séance">+</button></div></td><td><button class="x" data-del title="Supprimer">✕</button></td></tr>`}).join('');
+    return `<tr class="${p===100?'done':''}" data-id="${esc(s.id)}"><th class="nm" scope="row"><div class="nmw"><input class="name" value="${esc(s.name)}" aria-label="Nom de la matière"><button type="button" class="x rowb" data-rowact title="Appliquer un statut à toute la ligne" aria-label="Appliquer un statut à toute la ligne">⋮</button></div></th><td class="pctc"><span class="pct">${p}%</span><div class="bar"><i class="${p?'':'zero'}" style="width:${p}%"></i></div></td>${cells}<td><input class="exam" value="${esc(s.exam)}" placeholder="CT, CC, QCM…" aria-label="Examen"></td><td class="ntc"><textarea class="snote" rows="2" placeholder="Points à revoir…" aria-label="Points particuliers à revoir">${esc(s.note)}</textarea></td><td class="pm2"><button class="x" data-inc aria-label="Ajouter une séance" title="Ajouter une séance (${s.s.length})">+</button><button class="x" data-dec aria-label="Retirer une séance" title="Retirer une séance">−</button></td><td><button class="x" data-del title="Supprimer">✕</button></td></tr>`}).join('');
   return `<table class="tbl"><caption class="vh">${esc(t.label)}</caption><thead>${head}</thead><tbody>${rows}</tbody></table>`;
-}
-/* vue « À réviser en priorité » : ce qu'il reste le plus à apprendre, avec les notes */
-function prioHTML(){
-  const items=[];
-  S.tabs.forEach(t=>t.subjects.forEach(s=>items.push({t,s,rem:remEff(s)})));
-  const todo=items.filter(x=>x.rem>.05).sort((a,b)=>b.rem/b.s.s.length-a.rem/a.s.s.length||b.rem-a.rem);
-  const done=items.filter(x=>x.rem<=.05);
-  const item=(x,rank)=>{
-    const left=x.s.s.filter(v=>v!==DONE).length,len=x.s.s.length,p=pc(x.s);
-    return `<li><button type="button" class="pitem" data-goto="${esc(x.t.id)}" data-sid="${esc(x.s.id)}"><span class="rk">${rank}</span><span class="pm"><b class="pn">${esc(x.s.name)}</b> <span class="ptag">${esc(x.t.p)}</span>${x.s.exam?` <span class="pe">${esc(x.s.exam)}</span>`:''}</span><span class="pd">${p}%</span><span class="bar"><i class="${p?'':'zero'}" style="width:${p}%"></i></span><span class="pneed">${left===0?'Tout est acquis ✓':`${left} séance${left>1?'s':''} à revoir sur ${len}`}</span>${x.s.note.trim()?`<span class="pnote">${esc(x.s.note.trim())}</span>`:''}</button></li>`;
-  };
-  return `<section class="prio"><h2>À réviser en priorité</h2><p class="note">Classement selon ce qu’il reste à apprendre dans chaque matière. Touche une matière pour l’ouvrir.</p>${todo.length?`<ol class="plist">${todo.map((x,i)=>item(x,i+1)).join('')}</ol>`:'<p class="note">Rien à réviser pour l’instant.</p>'}${done.length?`<h3>Terminé</h3><ol class="plist">${done.map(x=>item(x,'✓')).join('')}</ol>`:''}</section>`;
 }
 function renderGrid(){
   const g=$('grid');
-  if(S.tab==='PRIO'){g.className='prioview';g.innerHTML=prioHTML();stats();return}
   const t=cur();
   if(PF.view==='table'){g.className='tblwrap';g.innerHTML=tableHTML(t)}
   else{g.className='grid';g.innerHTML=cardsHTML(t)}
@@ -963,11 +953,6 @@ document.addEventListener('click',e=>{
   if(el.dataset.tab){S.tab=el.dataset.tab;save();renderTabs();renderGrid();feel('wave',2500);return}
   if(el.id==='settingsbtn'){openPanel();return}
   if(el.id==='undobtn'){const f=undoFn;undoFn=null;$('undo').hidden=true;if(f)f();return}
-  if(el.dataset.goto){
-    S.tab=el.dataset.goto;save();renderTabs();renderGrid();
-    const n=[...document.querySelectorAll('[data-id]')].find(x=>x.dataset.id===el.dataset.sid);
-    if(n){n.scrollIntoView({block:'center',behavior:'smooth'});n.classList.add('flash');setTimeout(()=>n.classList.remove('flash'),1800)}
-    return}
   if(el.id==='add'){
     const t=cur(),now=Date.now();
     t.subjects.push({id:t.p.toLowerCase()+now,name:'Nouvelle matière',exam:'',date:'',note:'',ot:0,nt:now,et:now,dt:now,lt:now,s:Array(t.n).fill(0),t:Array(t.n).fill(0)});
@@ -1022,7 +1007,7 @@ let remoteUT=null,syncing=false,syncAgain=false,pendingRender=false;
 const inField=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};
 function applyMerged(M){
   const tab=S.tab;
-  S=fix(M);S.tab=(tab==='PRIO'||S.tabs.some(t=>t.id===tab))?tab:S.tabs[0].id;
+  S=fix(M);S.tab=S.tabs.some(t=>t.id===tab)?tab:S.tabs[0].id;
   lastSig=JSON.stringify(S.tabs);
   try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
   if(inField())pendingRender=true;else{closeMenu();renderTabs();renderGrid()}
