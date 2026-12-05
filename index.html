@@ -351,7 +351,7 @@ html.setopen .panel{transform:none;visibility:visible;transition:transform .3s}
 .prioview h2{margin:0 0 4px;font-size:1.25rem}
 .prioview h3{margin:18px 0 6px;font-size:1rem}
 .plist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
-.pitem{font:inherit;color:var(--ink);text-align:left;width:100%;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"rk pm pd" "rk bar bar" "rk need need";column-gap:10px;row-gap:6px;align-items:center;background:var(--card);border:calc(3px*var(--bk)) solid var(--line);border-radius:calc(18px*var(--rk));padding:10px 12px;cursor:pointer;box-shadow:calc(4px*var(--sx)) calc(4px*var(--sx)) var(--sb) var(--shc)}
+.pitem{font:inherit;color:var(--ink);text-align:left;width:100%;display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"rk pm pd" "rk bar bar" "rk need need" "rk pnote pnote";column-gap:10px;row-gap:6px;align-items:center;background:var(--card);border:calc(3px*var(--bk)) solid var(--line);border-radius:calc(18px*var(--rk));padding:10px 12px;cursor:pointer;box-shadow:calc(4px*var(--sx)) calc(4px*var(--sx)) var(--sb) var(--shc)}
 .pitem.rest{opacity:.7}
 .pitem .rk{grid-area:rk;width:32px;height:32px;border-radius:50%;background:var(--s1);color:var(--chipink);border:calc(2px*var(--bk)) solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700}
 .pitem .pm{grid-area:pm;min-width:0}
@@ -364,6 +364,12 @@ html.setopen .panel{transform:none;visibility:visible;transition:transform .3s}
 @keyframes flashc{50%{outline:4px solid var(--s2);outline-offset:3px}}
 .tbl tr.flash th,.tbl tr.flash td{animation:flashb .6s 3}
 @keyframes flashb{50%{background:var(--s2)}}
+.notelab{display:block;margin-top:8px;font-size:.82rem;font-weight:700;color:var(--soft)}
+.snote{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-weight:400;color:var(--ink);background:var(--card);border:calc(2px*var(--bk)) solid var(--line);border-radius:calc(12px*var(--rk));padding:6px 8px;resize:vertical;min-height:52px}
+.snote::placeholder{color:var(--soft)}
+.tbl .ntc{min-width:200px}
+.tbl .snote{margin:0;min-height:40px;font-size:.85rem}
+.pitem .pnote{grid-area:pnote;font-size:.84rem;white-space:pre-wrap;background:var(--s0);border-radius:calc(10px*var(--rk));padding:6px 8px;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -395,7 +401,7 @@ const ST=STDEF.slice();
 function syncNames(){STDEF.forEach((d,i)=>{ST[i]=PF.names[i]||d})}
 syncNames();
 const DONE=4;
-const mk=(names,exams,p,n)=>names.map((nm,i)=>({id:p+i,name:nm,exam:exams[i]||'',date:'',nt:0,et:0,dt:0,lt:0,s:Array(n).fill(0),t:Array(n).fill(0)}));
+const mk=(names,exams,p,n)=>names.map((nm,i)=>({id:p+i,name:nm,exam:exams[i]||'',date:'',note:'',ot:0,nt:0,et:0,dt:0,lt:0,s:Array(n).fill(0),t:Array(n).fill(0)}));
 function seed(){return{v:3,tab:'CM',tabs:[
  {id:'CM',label:'Cours (CM)',p:'CM',n:12,subjects:mk(['Clinique','Social','De la santé','Environnement','Criminologie','Neuroimagerie','Action','Éthique et déontologie','Méthodologie','Langage','Émotion','Cognition sociale','Sciences cerveau-ordi','Mathématiques','Ouverture monde pro'],['report','CT','','','CT','CT','report','CT','report','1h question','','','1h question','40 min QCM',''],'cm',12)},
  {id:'TD',label:'Travaux dirigés (TD)',p:'TD',n:12,subjects:mk(['Clinique','Criminologie','Neuroimagerie','Action','Psychométrie tests','Statistique','Langage','Émotion','PPP'],['CT','CC dossier','CC écrit et oral','CT report','CC écrit x2','CC','QCM + écrit','','dossier'],'td',12)}
@@ -414,13 +420,13 @@ function fix(D){
   D.del=D.del&&typeof D.del==='object'?D.del:{};
   D.tabs.forEach(t=>t.subjects.forEach(s=>{
     s.name=String(s.name==null?'':s.name);s.exam=String(s.exam==null?'':s.exam);
-    s.date=typeof s.date==='string'?s.date:'';
+    s.date=typeof s.date==='string'?s.date:'';s.note=String(s.note==null?'':s.note);s.ot=+s.ot||0;
     s.nt=+s.nt||0;s.et=+s.et||0;s.dt=+s.dt||0;s.lt=+s.lt||0;
     s.t=s.s.map((_,i)=>(Array.isArray(s.t)&&+s.t[i])||0);
   }));
   return D;
 }
-const subTouch=s=>Math.max(s.nt||0,s.et||0,s.dt||0,s.lt||0,...(s.t||[]),0);
+const subTouch=s=>Math.max(s.nt||0,s.et||0,s.dt||0,s.ot||0,s.lt||0,...(s.t||[]),0);
 const lww=(ta,va,tb,vb)=>ta>tb?va:tb>ta?vb:(String(va)>=String(vb)?va:vb);
 function mergeSub(a,b){
   if(!a)return b;if(!b)return a;
@@ -430,6 +436,7 @@ function mergeSub(a,b){
     name:lww(a.nt||0,a.name,b.nt||0,b.name),nt:Math.max(a.nt||0,b.nt||0),
     exam:lww(a.et||0,a.exam,b.et||0,b.exam),et:Math.max(a.et||0,b.et||0),
     date:lww(a.dt||0,a.date,b.dt||0,b.date),dt:Math.max(a.dt||0,b.dt||0),
+    note:lww(a.ot||0,a.note,b.ot||0,b.note),ot:Math.max(a.ot||0,b.ot||0),
     lt:Math.max(la,lb),s:[],t:[]};
   for(let i=0;i<len;i++){
     const ha=i<lenA,hb=i<lenB,ta=ha?(a.t[i]||0):0,tb=hb?(b.t[i]||0):0;
@@ -457,7 +464,7 @@ function mergeState(L,R){
   });
   return out;
 }
-const canonSub=s=>({id:s.id,name:s.name,exam:s.exam,date:s.date||'',nt:s.nt||0,et:s.et||0,dt:s.dt||0,lt:s.lt||0,s:s.s,t:s.t});
+const canonSub=s=>({id:s.id,name:s.name,exam:s.exam,date:s.date||'',note:s.note||'',ot:s.ot||0,nt:s.nt||0,et:s.et||0,dt:s.dt||0,lt:s.lt||0,s:s.s,t:s.t});
 function canon(D){return JSON.stringify({d:Object.keys(D.del||{}).sort().map(k=>[k,D.del[k]]),t:D.tabs.map(t=>({id:t.id,l:t.label,p:t.p,n:t.n,u:t.subjects.map(canonSub)}))})}
 const stamp=(s,i)=>{s.t[i]=Date.now()};
 S=fix(migrate(S));
@@ -518,33 +525,30 @@ function cardsHTML(t){
       <div class="chips">${s.s.map((v,i)=>chipH(t,s,i)).join('')}</div>
       <div class="count"><span>Séances</span><button class="x" data-dec aria-label="Retirer une séance">−</button><b>${s.s.length}</b><button class="x" data-inc aria-label="Ajouter une séance">+</button></div>
       <label class="examrow">Examen<input class="exam" value="${esc(s.exam)}" placeholder="CT, CC, QCM…"></label>
-      <label class="examrow dtrow">Date<input type="date" class="edate" value="${esc(s.date)}" aria-label="Date de l’examen">${daysBadge(s)}</label>
+      <label class="notelab">À revoir en particulier<textarea class="snote" rows="2" placeholder="Points particuliers, notions à retravailler…" aria-label="Points particuliers à revoir">${esc(s.note)}</textarea></label>
     </section>`}).join('');
 }
 function tableHTML(t){
   const n=Math.max(1,...t.subjects.map(s=>s.s.length));
   const cols=Array.from({length:n},(_,i)=>`<th scope="col"><button type="button" class="colb" data-col="${i}" title="Changer ${t.p}${i+1} pour toutes les matières" aria-label="Changer ${t.p}${i+1} pour toutes les matières">${t.p}${i+1}</button></th>`).join('');
-  const head=`<tr><th class="nm" scope="col">Matière</th><th scope="col">%</th>${cols}<th scope="col">Examen</th><th scope="col">Date</th><th scope="col">Séances</th><th scope="col"><span class="vh">Supprimer</span></th></tr>`;
+  const head=`<tr><th class="nm" scope="col">Matière</th><th scope="col">%</th>${cols}<th scope="col">Examen</th><th scope="col">À revoir</th><th scope="col">Séances</th><th scope="col"><span class="vh">Supprimer</span></th></tr>`;
   const rows=t.subjects.map(s=>{
     const p=pc(s);
     const cells=Array.from({length:n},(_,i)=>i<s.s.length?`<td class="c">${chipH(t,s,i)}</td>`:`<td class="c empty"></td>`).join('');
-    return `<tr class="${p===100?'done':''}" data-id="${esc(s.id)}"><th class="nm" scope="row"><div class="nmw"><input class="name" value="${esc(s.name)}" aria-label="Nom de la matière"><button type="button" class="x rowb" data-rowact title="Appliquer un statut à toute la ligne" aria-label="Appliquer un statut à toute la ligne">⋮</button></div></th><td class="pctc"><span class="pct">${p}%</span><div class="bar"><i class="${p?'':'zero'}" style="width:${p}%"></i></div></td>${cells}<td><input class="exam" value="${esc(s.exam)}" placeholder="CT, CC, QCM…" aria-label="Examen"></td><td class="dtc"><input type="date" class="edate" value="${esc(s.date)}" aria-label="Date de l’examen">${daysBadge(s)}</td><td><div class="count"><button class="x" data-dec aria-label="Retirer une séance">−</button><b>${s.s.length}</b><button class="x" data-inc aria-label="Ajouter une séance">+</button></div></td><td><button class="x" data-del title="Supprimer">✕</button></td></tr>`}).join('');
+    return `<tr class="${p===100?'done':''}" data-id="${esc(s.id)}"><th class="nm" scope="row"><div class="nmw"><input class="name" value="${esc(s.name)}" aria-label="Nom de la matière"><button type="button" class="x rowb" data-rowact title="Appliquer un statut à toute la ligne" aria-label="Appliquer un statut à toute la ligne">⋮</button></div></th><td class="pctc"><span class="pct">${p}%</span><div class="bar"><i class="${p?'':'zero'}" style="width:${p}%"></i></div></td>${cells}<td><input class="exam" value="${esc(s.exam)}" placeholder="CT, CC, QCM…" aria-label="Examen"></td><td class="ntc"><textarea class="snote" rows="2" placeholder="Points à revoir…" aria-label="Points particuliers à revoir">${esc(s.note)}</textarea></td><td><div class="count"><button class="x" data-dec aria-label="Retirer une séance">−</button><b>${s.s.length}</b><button class="x" data-inc aria-label="Ajouter une séance">+</button></div></td><td><button class="x" data-del title="Supprimer">✕</button></td></tr>`}).join('');
   return `<table class="tbl"><caption class="vh">${esc(t.label)}</caption><thead>${head}</thead><tbody>${rows}</tbody></table>`;
 }
-/* vue « À réviser en priorité » : reste à apprendre ÷ jours avant l'examen */
+/* vue « À réviser en priorité » : ce qu'il reste le plus à apprendre, avec les notes */
 function prioHTML(){
   const items=[];
-  S.tabs.forEach(t=>t.subjects.forEach(s=>items.push({t,s,rem:remEff(s),days:daysLeft(s)})));
-  const up=items.filter(x=>x.days!==null&&x.days>=0&&x.rem>.05).map(x=>{x.score=x.rem/Math.max(x.days,.5);return x}).sort((a,b)=>b.score-a.score||a.days-b.days);
-  const nd=items.filter(x=>x.days===null&&x.rem>.05).sort((a,b)=>b.rem-a.rem);
-  const rest=items.filter(x=>up.indexOf(x)<0&&nd.indexOf(x)<0).sort((a,b)=>(a.days===null?9999:a.days)-(b.days===null?9999:b.days));
-  const item=(x,rank,kind)=>{
+  S.tabs.forEach(t=>t.subjects.forEach(s=>items.push({t,s,rem:remEff(s)})));
+  const todo=items.filter(x=>x.rem>.05).sort((a,b)=>b.rem/b.s.s.length-a.rem/a.s.s.length||b.rem-a.rem);
+  const done=items.filter(x=>x.rem<=.05);
+  const item=(x,rank)=>{
     const left=x.s.s.filter(v=>v!==DONE).length,len=x.s.s.length,p=pc(x.s);
-    const rate=kind==='up'?` · ≈ ${x.score.toFixed(1).replace('.',',')} séance${x.score>=2?'s':''} par jour`:'';
-    return `<li><button type="button" class="pitem ${kind}" data-goto="${esc(x.t.id)}" data-sid="${esc(x.s.id)}"><span class="rk">${rank}</span><span class="pm"><b class="pn">${esc(x.s.name)}</b> <span class="ptag">${esc(x.t.p)}</span>${x.s.exam?` <span class="pe">${esc(x.s.exam)}</span>`:''}</span><span class="pd">${x.s.date?fmtD(x.s)+' ':''}${daysBadge(x.s)}</span><span class="bar"><i class="${p?'':'zero'}" style="width:${p}%"></i></span><span class="pneed">${left===0?'Tout est acquis ✓':`${left} séance${left>1?'s':''} à revoir sur ${len}`}${rate}</span></button></li>`;
+    return `<li><button type="button" class="pitem" data-goto="${esc(x.t.id)}" data-sid="${esc(x.s.id)}"><span class="rk">${rank}</span><span class="pm"><b class="pn">${esc(x.s.name)}</b> <span class="ptag">${esc(x.t.p)}</span>${x.s.exam?` <span class="pe">${esc(x.s.exam)}</span>`:''}</span><span class="pd">${p}%</span><span class="bar"><i class="${p?'':'zero'}" style="width:${p}%"></i></span><span class="pneed">${left===0?'Tout est acquis ✓':`${left} séance${left>1?'s':''} à revoir sur ${len}`}</span>${x.s.note.trim()?`<span class="pnote">${esc(x.s.note.trim())}</span>`:''}</button></li>`;
   };
-  const sec=(h,hint,arr,kind,ranked)=>arr.length?`<h3>${h}</h3>${hint?`<p class="note">${hint}</p>`:''}<ol class="plist">${arr.map((x,i)=>item(x,ranked?i+1:'•',kind)).join('')}</ol>`:'';
-  return `<section class="prio"><h2>À réviser en priorité</h2><p class="note">Classement selon la date de l’examen et ce qu’il reste à apprendre. Touche une matière pour l’ouvrir.</p>${up.length?'':'<p class="note">Aucun examen à venir n’a de date pour l’instant : ajoute-en une dans chaque matière.</p>'}${sec('Examens à venir','',up,'up',true)}${sec('Sans date d’examen','Ajoute une date dans la matière pour la placer dans le classement.',nd,'nd',false)}${sec('Terminé ou passé','',rest,'rest',false)}${items.length?'':'<p class="note">Aucune matière pour l’instant.</p>'}</section>`;
+  return `<section class="prio"><h2>À réviser en priorité</h2><p class="note">Classement selon ce qu’il reste à apprendre dans chaque matière. Touche une matière pour l’ouvrir.</p>${todo.length?`<ol class="plist">${todo.map((x,i)=>item(x,i+1)).join('')}</ol>`:'<p class="note">Rien à réviser pour l’instant.</p>'}${done.length?`<h3>Terminé</h3><ol class="plist">${done.map(x=>item(x,'✓')).join('')}</ol>`:''}</section>`;
 }
 function renderGrid(){
   const g=$('grid');
@@ -966,7 +970,7 @@ document.addEventListener('click',e=>{
     return}
   if(el.id==='add'){
     const t=cur(),now=Date.now();
-    t.subjects.push({id:t.p.toLowerCase()+now,name:'Nouvelle matière',exam:'',date:'',nt:now,et:now,dt:now,lt:now,s:Array(t.n).fill(0),t:Array(t.n).fill(0)});
+    t.subjects.push({id:t.p.toLowerCase()+now,name:'Nouvelle matière',exam:'',date:'',note:'',ot:0,nt:now,et:now,dt:now,lt:now,s:Array(t.n).fill(0),t:Array(t.n).fill(0)});
     save();renderGrid();const l=document.querySelectorAll('.name');const n=l[l.length-1];n.focus();n.select();feel('wave',2500);return}
   if(el.dataset.col!==undefined){
     const i=+el.dataset.col,t=cur();
@@ -994,7 +998,7 @@ document.addEventListener('input',e=>{
   const c=e.target.classList,now=Date.now();
   if(c.contains('name')){s.name=e.target.value;s.nt=now}
   if(c.contains('exam')){s.exam=e.target.value;s.et=now}
-  if(c.contains('edate')){s.date=e.target.value;s.dt=now;refreshDays(e.target.parentElement,s)}
+  if(c.contains('snote')){s.note=e.target.value;s.ot=now}
   save();
 });
 
