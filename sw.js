@@ -1,4 +1,4 @@
-const C='suivi-cours-v4',F=['./','index.html','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='suivi-cours-v5',F=['./','index.html','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 const FONT_HOSTS=['fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()));
